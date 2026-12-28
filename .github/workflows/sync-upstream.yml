@@ -1,0 +1,26 @@
+name: Sync with upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      LAST_DAY: "2027-01-04"
+    steps:
+      - name: Merge new commits, or switch off after the last day
+        run: |
+          if [[ "$(date -u +%F)" > "$LAST_DAY" ]]; then
+            gh workflow disable sync-upstream.yml --repo "$REPO"
+          else
+            gh api --method POST "repos/$REPO/merge-upstream" -f branch=main
+          fi
